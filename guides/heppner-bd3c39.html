@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nancy's Battery and Time-of-Use Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Storybook day/night world: off-peak is night blue, peak is sunset orange, the battery is green. Single column story with sticky chapter chips. */
+  --sky:#EEF4FB; --card:#FFFFFF; --ink:#1C2B4A; --muted:#5B6782; --line:#D9E2EE;
+  --night:#3D5A9E; --peak:#EE8B2B; --batt:#25A26B; --flat:#8A94A8; --gold:#C9A13B; --warn:#C8452F;
+  --display:'Baloo 2', 'Trebuchet MS', system-ui, sans-serif; --body:'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--sky);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800}
+h2{font-size:clamp(26px,4vw,36px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:0;max-width:65ch}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+.num{font-variant-numeric:tabular-nums}
+nav.chips{position:sticky;top:0;z-index:5;background:rgba(238,244,251,.94);backdrop-filter:blur(6px);border-bottom:2px solid var(--line)}
+nav.chips .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+nav.chips a{flex:0 0 auto;font-family:var(--display);font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:4px 12px}
+nav.chips a:hover,nav.chips a:focus-visible{background:var(--ink);color:#fff;outline:none}
+header.hero{padding:34px 0 20px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center}
+.eyebrow{font-family:var(--display);font-weight:700;color:var(--peak);letter-spacing:.06em;text-transform:uppercase;font-size:14px}
+.lede{font-size:18px;color:var(--muted);margin-top:10px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat.lead{background:#E7F6EE;border-color:var(--batt);box-shadow:4px 4px 0 var(--batt)}
+.stat.lead b{color:var(--batt)}
+.stat{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:10px 14px;box-shadow:4px 4px 0 var(--ink)}
+.stat b{display:block;font-family:var(--display);font-size:26px;line-height:1.05;white-space:nowrap}
+.stat span{font-size:13px;color:var(--muted)}
+section.ch{padding:30px 0}
+.chhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.badge{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--display);font-weight:800;font-size:24px;display:grid;place-items:center;transform:rotate(-6deg)}
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:18px;box-shadow:6px 6px 0 var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{font-family:var(--display);font-weight:700;font-size:15px;border:0;background:transparent;color:var(--ink);padding:6px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--peak);outline-offset:-3px}
+select{font-family:var(--display);font-weight:700;font-size:15px;border:3px solid var(--ink);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--ink)}
+.playbtn{font-family:var(--display);font-weight:800;font-size:15px;border:3px solid var(--ink);border-radius:999px;background:var(--peak);color:var(--ink);padding:6px 16px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.playbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.scene-wrap{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;margin-top:14px}
+svg{display:block;max-width:100%;height:auto}
+.readout{display:grid;gap:8px;align-content:start}
+.ro{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dashed var(--line);padding:4px 0;font-size:15px}
+.ro b{font-family:var(--display);font-size:18px}
+.pill{display:inline-block;font-family:var(--display);font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px;border:2px solid var(--ink)}
+.pill.peak{background:var(--peak)}.pill.off{background:var(--night);color:#fff}
+.bubble{position:relative;background:#FFF8E6;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;font-weight:600}
+.bubble:after{content:"";position:absolute;left:28px;bottom:-14px;border:12px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-family:var(--display);text-align:left;border-bottom:3px solid var(--ink);padding:6px 6px}
+td{padding:6px;border-bottom:1.5px solid var(--line)}
+td.r,th.r{text-align:right}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ocard{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:14px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.ocard[aria-pressed="true"]{background:#E7F6EE;box-shadow:4px 4px 0 var(--batt);border-color:var(--batt)}
+.ocard h3{font-size:18px}
+.ocard .k{font-size:13px;color:var(--muted)}
+.ocard .v{font-family:var(--display);font-weight:800;font-size:22px}
+.note{font-size:13px;color:var(--muted)}
+.tip{background:var(--ink);color:#fff;border-radius:18px;padding:14px 16px}
+.tip b{color:#FFD58A}
+footer{padding:30px 0 50px;color:var(--muted);font-size:13px}
+@media (max-width:720px){.hero-grid,.scene-wrap,.two{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.big,.tiles3{grid-template-columns:1fr}}
+@media (max-width:440px){.cards{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.flow{stroke-dasharray:4 10;animation:flow 1s linear infinite}
+svg text{font-family:var(--body)}
+svg text[font-family^="Baloo"]{font-family:var(--display)}
+.outbtn{font-family:var(--display);font-weight:800;font-size:15px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:6px 16px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.outbtn[aria-pressed="true"]{background:var(--warn);color:#fff}
+.counter{display:inline-block;font-family:var(--display);font-weight:800;font-size:22px;background:var(--ink);color:#FFD58A;border-radius:14px;padding:4px 14px;margin-top:10px}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.tl{background:var(--sky);border-radius:14px;padding:10px 12px}
+.tl .k{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.tl .v{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1}
+.tl .s{font-size:13px;color:var(--muted)}
+.ocard .small{font-size:12.5px;color:var(--muted);margin-top:8px;border-top:2px dashed var(--line);padding-top:6px}
+.ocard .v.hero{color:var(--batt);font-size:26px}
+.callout{background:#FFF8E6;border:3px solid var(--ink);border-left:8px solid var(--gold);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:15px}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.pulse{animation:pulse .8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+nav.chips a.on{background:var(--ink);color:#fff}
+@media (max-width:720px){nav.chips .wrap{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:40px}}
+.spdbtn{font-family:var(--display);font-weight:800;font-size:14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:5px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<nav class="chips" aria-label="Chapters"><div class="wrap">
+<a href="#start">Start</a><a href="#backup">1 · When the power goes out</a><a href="#clocks">2 · Price clocks</a><a href="#day">3 · A day at home</a><a href="#split">4 · Where savings come from</a><a href="#months">5 · Month by month</a><a href="#ahead">6 · Looking ahead</a>
+</div></nav>
+
+<header class="hero" id="start"><div class="wrap hero-grid">
+<div>
+<div class="eyebrow">Nancy Heppner · 9 Bank St</div>
+<h1>Your home's power day, explained.</h1>
+<p class="lede">Built from every 15-minute reading on your Con Ed meter, Dec 2025 to Nov 2026, and your all-in rates from your November bill. Tap, slide and switch seasons to see how long a battery keeps your lights on, and what it saves you on Con Ed's time-of-use plan.</p>
+<div class="big">
+<div class="stat lead"><b class="num" id="hBack"></b><span id="hBackLbl"></span></div>
+<div class="stat"><b class="num" id="hTotal"></b><span id="hTotalLbl"></span></div>
+<div class="stat"><b class="num" id="hBatt"></b><span id="hSplitLbl"></span></div>
+</div>
+</div>
+<div id="heroArt" aria-hidden="true"></div>
+</div></header>
+
+<main class="wrap">
+
+<section class="ch" id="backup">
+<div class="chhead"><div class="badge">1</div><div><h2>When the power goes out</h2><p class="note">How long a fully charged battery runs your house, month by month, built from your own usage. Summer runs shorter because the AC is working.</p></div></div>
+<div class="panel">
+<div class="row"><label for="bOpt" class="note">Battery</label><select id="bOpt"></select>
+<div class="seg" role="group" aria-label="What stays on"><button id="mWhole" aria-pressed="true">Whole house</button><button id="mEss" aria-pressed="false">Essentials only</button></div>
+<span id="essCtl" class="note" style="display:none">Essentials draw <b id="essV" class="num"></b> <input id="ess" type="range" min="0.25" max="0.70" step="0.05" value="0.40" style="width:150px;vertical-align:middle"></span></div>
+<div class="tiles3"><div class="tl"><div class="k">Year-round average</div><div class="v num" id="bAvg"></div><div class="s">at your average use</div></div>
+<div class="tl"><div class="k" id="bMinK">Shortest month</div><div class="v num" id="bMin" style="color:var(--peak)"></div><div class="s" id="bMinS"></div></div>
+<div class="tl"><div class="k" id="bMaxK">Longest month</div><div class="v num" id="bMax" style="color:var(--batt)"></div><div class="s" id="bMaxS"></div></div></div>
+<div id="backSvg" style="margin-top:12px"></div>
+<div class="legend"><span><i style="background:var(--batt)"></i>A day or more</span><span><i style="background:var(--night)"></i>12 to 24 hrs</span><span><i style="background:var(--peak)"></i>Under 12 hrs</span></div>
+<p class="note" style="margin-top:12px">Most battery systems back up a panel of essentials (fridge, lights, internet, heat) rather than the whole house, which stretches these hours a lot. Tap <b>Essentials only</b> to see it. The essentials draw is an estimate you can slide.</p>
+<p class="note" style="margin-top:10px">Want to watch it happen? In chapter 3, hit <b>⚡ Power outage</b> and the battery carries the house hour by hour.</p>
+</div></section>
+
+<section class="ch" id="clocks">
+<div class="chhead"><div class="badge">2</div><div><h2>Con Ed's two price clocks</h2><p class="note">Today you pay one flat price around the clock. Time-of-use splits the day in two: cheap at night, pricier from 8 AM to midnight on weekdays.</p></div></div>
+<div class="panel">
+<div class="row">
+<div class="seg" role="group" aria-label="Season"><button id="cSum" aria-pressed="true">☀ Summer (Jun–Sep)</button><button id="cWin" aria-pressed="false">❄ Winter (Oct–May)</button></div>
+<div class="seg" role="group" aria-label="Day type"><button id="cWk" aria-pressed="true">Weekday</button><button id="cWe" aria-pressed="false">Weekend</button></div>
+</div>
+<div class="two" style="margin-top:14px;align-items:center">
+<div id="clockSvg"></div>
+<div id="clockText"></div>
+</div>
+</div>
+</section>
+
+<section class="ch" id="day">
+<div class="chhead"><div class="badge">3</div><div><h2>A day at your house</h2><p class="note">Slide through a typical day. Watch your battery charge overnight, then carry the house through the expensive hours.</p></div></div>
+<div class="panel">
+<div class="row">
+<div class="seg" role="group" aria-label="Season"><button id="dSum" aria-pressed="true">☀ Summer</button><button id="dWin" aria-pressed="false">❄ Winter</button></div>
+<div class="seg" role="group" aria-label="Day type"><button id="dWk" aria-pressed="true">Weekday</button><button id="dWe" aria-pressed="false">Weekend</button></div>
+<label for="dOpt" class="note">Battery</label><select id="dOpt"></select>
+<button class="playbtn" id="play">▶ Play the day</button>
+<button class="spdbtn" id="speed" aria-label="Playback speed">1×</button>
+<button class="outbtn" id="outage" aria-pressed="false">⚡ Power outage</button>
+</div>
+<div class="scene-wrap">
+<div><div id="scene"></div>
+<label for="hour" class="note"><span id="hourK">Time of day</span>: <b id="hourLbl" class="num"></b></label>
+<input type="range" id="hour" min="0" max="23" step="1" value="18">
+</div>
+<div class="readout" id="readout"></div>
+</div>
+<div id="outCounter"></div>
+<div class="bubble" id="buddySays" style="margin-top:14px"></div>
+<div style="height:14px"></div>
+<div id="dayBars"></div>
+<div class="legend" id="dayLegend"><span><i style="background:#9FB0CF"></i>Home use, off-peak</span><span><i style="background:var(--night)"></i>Charging battery</span><span><i style="background:var(--batt)"></i>From battery</span><span><i style="background:var(--peak)"></i>From grid at peak price</span></div>
+</div>
+</section>
+
+<section class="ch" id="split">
+<div class="chhead"><div class="badge">4</div><div><h2>Where the savings come from</h2><p class="note">Two separate moves. <b>Switching plans</b> to time-of-use, and <b>the battery</b> moving your weekday peak use into cheap night hours.</p></div></div>
+<div class="panel">
+<div class="row"><label for="sOpt" class="note">Battery</label><select id="sOpt"></select></div>
+<div id="splitSvg" style="margin-top:12px"></div>
+<div class="two" style="margin-top:10px">
+<div class="tip" id="splitTip1"></div>
+<div class="tip" id="splitTip2"></div>
+</div>
+</div>
+</section>
+
+<section class="ch" id="months">
+<div class="chhead"><div class="badge">5</div><div><h2>Your year, month by month</h2><p class="note">All-in energy cost: supply, delivery, surcharges and taxes, before the monthly basic charge. Example: EG4 16 kWh × 1.</p></div></div>
+<div class="panel">
+<div id="monthSvg"></div>
+<div class="legend"><span><i style="background:var(--flat)"></i>Today's flat plan</span><span><i style="background:var(--peak)"></i>Time-of-use, no battery</span><span><i style="background:var(--batt)"></i>Time-of-use + EG4 16 kWh × 1</span></div>
+<p class="note" id="monthPick" style="margin-top:10px">Tap a month to see its numbers.</p>
+</div>
+</section>
+
+<section class="ch" id="ahead">
+<div class="chhead"><div class="badge">6</div><div><h2>Looking ahead: Con Ed's rate increases</h2><p class="note">The Public Service Commission approved Con Ed's three-year electric plan on Jan 22, 2026 (Case 25-E-0072). Higher rates make every kWh you shift worth more.</p></div></div>
+<div class="panel">
+<table><thead><tr><th>Year</th><th class="r">Electric bill increase</th><th>Status</th></tr></thead><tbody><tr><td>2026</td><td class="r num">3.6%</td><td>Approved, already in your rates</td></tr><tr><td>2027</td><td class="r num">3.3%</td><td>Approved</td></tr><tr><td>2028</td><td class="r num">3.2%</td><td>Approved</td></tr><tr><td>2029 on</td><td class="r num">3.3%</td><td>Assumption (no approved plan yet)</td></tr></tbody></table>
+<p class="note" style="margin-top:6px">Westchester residential total-bill increases. Systemwide: 3.5%, 3.2%, 3.1%.</p>
+<div class="row" style="margin-top:14px"><label for="aOpt" class="note">Battery</label><select id="aOpt"></select></div>
+<div id="aheadSvg" style="margin-top:10px"></div>
+<p class="note" id="aheadTxt"></p>
+</div>
+</section>
+
+
+</main>
+<footer><div class="wrap">
+<p><b>How this was built.</b> Your Con Ed interval data (6,729 kWh, Dec 1 2025 to Nov 30 2026). All-in rates rebuilt from your Oct 15 to Nov 13, 2026 bill and checked against it ($167.42): Con Ed supply plus merchant function charge, Con Ed delivery with current riders, system benefit charge, gross receipts tax and sales tax. Time-of-use: peak weekdays 8 AM to midnight, off-peak midnight to 8 AM and weekends. Battery charges overnight at 90% round-trip efficiency and covers peak use until empty. Supply held the same on both plans. Battery savings reduced 1% a year for capacity fade. Backup hours assume a full battery at the start of the outage and no solar recharging. Estimates only; actual savings depend on future rates and how your use changes.</p>
+<p style="margin-top:10px">Godfrey English · Energy Consultant, Rivertown Solar · (347) 395-7807 · 32 Main St, Dobbs Ferry NY 10522</p>
+</div></footer>
+
+<script>
+const D = {"rates": {"pk_s": 0.44530757478844435, "pk_w": 0.3297168342255782, "off": 0.2018680988495336, "off_s": 0.2018680988495336, "el1_s": 0.33599829220392124, "el1_w": 0.32210397428897264}, "switch": {"summer": 31, "winter": 270}, "el1": {"summer": 709, "winter": 1488}, "nb": {"summer": 678, "winter": 1218}, "opts": [{"name": "EG4 16 kWh \u00d7 1", "u": 12.8, "cost": 0, "battery": {"summer": 217, "winter": 213}, "total": 731, "cum": [755, 1530, 2325, 3142, 3982, 4843, 5728, 6637, 7571, 8530, 9515, 10527, 11566, 12634, 13731, 14857, 16015, 17204, 18426, 19681, 20970, 22295, 23656, 25055, 26492], "pay": 0, "backup": 16.7, "cover": 92}, {"name": "EG4 16 kWh \u00d7 2", "u": 25.6, "cost": 0, "battery": {"summer": 229, "winter": 236}, "total": 766, "cum": [791, 1603, 2436, 3292, 4171, 5073, 5999, 6950, 7927, 8931, 9961, 11019, 12105, 13221, 14368, 15545, 16754, 17996, 19272, 20582, 21928, 23311, 24731, 26190, 27689], "pay": 0, "backup": 33.3, "cover": 100}], "monthly": [{"m": "Dec", "kwh": 696, "el1": 224, "tou0": 184, "tou1": 154, "short": 19, "wk": 23, "days": 31}, {"m": "Jan", "kwh": 691, "el1": 223, "tou0": 181, "tou1": 152, "short": 18, "wk": 22, "days": 31}, {"m": "Feb", "kwh": 604, "el1": 195, "tou0": 160, "tou1": 133, "short": 17, "wk": 20, "days": 28}, {"m": "Mar", "kwh": 572, "el1": 184, "tou0": 151, "tou1": 124, "short": 10, "wk": 22, "days": 31}, {"m": "Apr", "kwh": 528, "el1": 170, "tou0": 140, "tou1": 113, "short": 6, "wk": 22, "days": 30}, {"m": "May", "kwh": 581, "el1": 187, "tou0": 154, "tou1": 126, "short": 12, "wk": 21, "days": 31}, {"m": "Jun", "kwh": 585, "el1": 197, "tou0": 188, "tou1": 129, "short": 12, "wk": 22, "days": 30}, {"m": "Jul", "kwh": 538, "el1": 181, "tou0": 176, "tou1": 119, "short": 8, "wk": 23, "days": 31}, {"m": "Aug", "kwh": 539, "el1": 181, "tou0": 172, "tou1": 118, "short": 6, "wk": 21, "days": 31}, {"m": "Sep", "kwh": 449, "el1": 150, "tou0": 142, "tou1": 96, "short": 1, "wk": 22, "days": 30}, {"m": "Oct", "kwh": 414, "el1": 133, "tou0": 109, "tou1": 89, "short": 2, "wk": 22, "days": 31}, {"m": "Nov", "kwh": 533, "el1": 172, "tou0": 140, "tou1": 114, "short": 5, "wk": 21, "days": 30}], "prof": {"summer": [0.746, 0.719, 0.732, 0.707, 0.698, 0.699, 0.663, 0.656, 0.701, 0.668, 0.664, 0.743, 0.773, 0.727, 0.668, 0.664, 0.688, 0.694, 0.693, 0.744, 0.852, 0.849, 0.809, 0.818], "winter": [0.816, 0.797, 0.789, 0.778, 0.749, 0.773, 0.737, 0.722, 0.744, 0.716, 0.758, 0.764, 0.733, 0.698, 0.773, 0.827, 0.779, 0.839, 0.87, 0.878, 0.939, 0.913, 0.838, 0.835], "summer_we": [0.73, 0.723, 0.714, 0.707, 0.676, 0.651, 0.694, 0.686, 0.685, 0.695, 0.627, 0.66, 0.658, 0.662, 0.674, 0.618, 0.609, 0.709, 0.713, 0.787, 0.852, 0.861, 0.861, 0.846], "winter_we": [0.77, 0.859, 0.786, 0.791, 0.706, 0.711, 0.766, 0.81, 0.758, 0.698, 0.709, 0.742, 0.771, 0.752, 0.686, 0.667, 0.672, 0.804, 0.852, 0.935, 0.945, 0.912, 0.901, 0.858]}, "calib": 167.42, "refName": "EG4 16 kWh \u00d7 1", "annual": 6729, "ndays": 365, "signed": null};
+const S = {opt:0, cSeason:'summer', cWeekend:false, dSeason:'summer', dWeekend:false, hour:18, playing:null, mode:'whole', ess:0.40, out:false, outStart:18, outT:0};
+const CAP=96;
+const $ = id => document.getElementById(id);
+const money = x => (x<0?'-$':'$') + Math.abs(Math.round(x)).toLocaleString();
+const cents = x => (x*100).toFixed(1) + '¢';
+const hr = h => ((h%12)||12) + (h<12?' AM':' PM');
+const C = {warn:'#C8452F', night:'#3D5A9E', peak:'#EE8B2B', batt:'#25A26B', flat:'#8A94A8', ink:'#1C2B4A', muted:'#5B6782', line:'#D9E2EE', offuse:'#9FB0CF'};
+const RTE = 0.9;
+const REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// moving dots along a wire (falls back to the dashed line underneath)
+function dots(d,color,n=3,dur=1.6){ if(REDUCE) return ''; let s=''; for(let i=0;i<n;i++) s+=`<circle r="5.5" fill="${color}" stroke="#1C2B4A" stroke-width="1.5"><animateMotion dur="${dur}s" repeatCount="indefinite" begin="${(-i*dur/n).toFixed(2)}s" path="${d}"/></circle>`; return s; }
+// sky colour blended by hour (0 to 24), so play-through fades instead of jumping
+const SKY=[[0,'#22325A'],[5,'#22325A'],[6.5,'#F9D9A7'],[8.5,'DAY'],[16,'DAY'],[18,'#F6B26B'],[20,'#3A3F6E'],[21,'#22325A'],[24,'#22325A']];
+function mix(a,b,t){ const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)); const A=p(a),B=p(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function skyAt(h,day){ for(let i=0;i<SKY.length-1;i++){ const [h0,c0]=SKY[i],[h1,c1]=SKY[i+1]; if(h>=h0&&h<=h1){ const a=c0==='DAY'?day:c0,b=c1==='DAY'?day:c1; return mix(a,b,(h-h0)/(h1-h0)); } } return SKY[0][1]; }
+function darkness(h){ return h<5||h>=21?1:h<6.5?(6.5-h)/1.5:h>=20?(h-20):0; }
+function offRate(season){ return season==='summer' && D.rates.off_s ? D.rates.off_s : D.rates.off; }
+function rate(season, weekend, h){ if(weekend || h<8) return offRate(season); return season==='summer'?D.rates.pk_s:D.rates.pk_w; }
+function flatRate(season){ return season==='summer'?D.rates.el1_s:D.rates.el1_w; }
+
+// ---------- option selects + cards
+const selects=['bOpt','dOpt','sOpt','aOpt'];
+selects.forEach(id=>{ const s=$(id); D.opts.forEach((o,i)=>{ const op=document.createElement('option'); op.value=i; op.textContent=o.name; s.appendChild(op); }); s.addEventListener('change',e=>setOpt(+e.target.value)); });
+function setOpt(i){ S.opt=i; selects.forEach(id=>$(id).value=i); renderAll(); }
+
+// ---------- hero art
+function battery(x,y,w,h,level,mood){
+  const fillH=Math.max(0,(h-14)*level);
+  const eyes = mood==='tired' ? `<path d="M${x+w*.3-6},${y+h*.38} q6,5 12,0 M${x+w*.7-6},${y+h*.38} q6,5 12,0" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : mood==='sleep' ? `<path d="M${x+w*.3-6},${y+h*.38} h12 M${x+w*.7-6},${y+h*.38} h12" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/>`
+    : `<circle cx="${x+w*.3}" cy="${y+h*.38}" r="4.5" fill="${C.ink}"/><circle cx="${x+w*.7}" cy="${y+h*.38}" r="4.5" fill="${C.ink}"/>`;
+  const mouth = mood==='tired' ? `<path d="M${x+w*.36},${y+h*.6} q${w*.14},-8 ${w*.28},0" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : mood==='sleep' ? `<circle cx="${x+w*.5}" cy="${y+h*.58}" r="4" fill="${C.ink}"/>`
+    : `<path d="M${x+w*.34},${y+h*.55} q${w*.16},12 ${w*.32},0" stroke="${C.ink}" stroke-width="3" fill="#fff" stroke-linecap="round"/>`;
+  return `<g><rect x="${x+w*.35}" y="${y-8}" width="${w*.3}" height="10" rx="3" fill="${C.ink}"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="${x+7}" y="${y+h-7-fillH}" width="${w-14}" height="${fillH}" rx="8" fill="${C.batt}" opacity=".85"/>
+  ${eyes}${mouth}</g>`;
+}
+function heroArt(){
+  $('heroArt').innerHTML=`<svg viewBox="0 0 320 240" role="img" aria-label="Cartoon house with a smiling battery">
+  <circle cx="250" cy="52" r="26" fill="#FFD58A" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="0" y="196" width="320" height="44" fill="#BFE3C8"/><path d="M0 196 H320" stroke="${C.ink}" stroke-width="4"/>
+  <path d="M50 120 L120 64 L190 120 Z" fill="${C.peak}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="62" y="118" width="116" height="78" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="80" y="134" width="26" height="24" fill="#FFE7A8" stroke="${C.ink}" stroke-width="3"/><rect x="134" y="134" width="26" height="24" fill="#FFE7A8" stroke="${C.ink}" stroke-width="3"/>
+  <rect x="108" y="164" width="24" height="32" fill="${C.night}" stroke="${C.ink}" stroke-width="3"/>
+  ${battery(214,110,70,86,.85,'happy')}
+  <path d="M178 170 C196 170 198 160 214 160" stroke="${C.batt}" stroke-width="5" fill="none" class="flow" stroke-linecap="round"/></svg>`;
+}
+
+
+// ---------- chapter 1 backup
+const fmtH = h => h>=CAP ? CAP+'+ hrs' : (h>=10?Math.round(h):h.toFixed(1))+' hrs';
+function mDraw(m){ return S.mode==='whole' ? m.kwh/(m.days*24) : S.ess; }
+function backup(){
+  const o=D.opts[S.opt], ms=D.monthly, hs=ms.map(m=>Math.min(CAP,o.u/mDraw(m)));
+  const avg = S.mode==='whole' ? D.annual/(D.ndays*24) : S.ess;
+  $('bAvg').textContent=fmtH(Math.min(CAP,o.u/avg));
+  if(S.mode==='whole'){ const mn=Math.min(...hs),mx=Math.max(...hs);
+    $('bMinK').textContent='Shortest month'; $('bMaxK').textContent='Longest month';
+    $('bMin').textContent=fmtH(mn); $('bMinS').textContent=ms[hs.indexOf(mn)].m;
+    $('bMax').textContent=fmtH(mx); $('bMaxS').textContent=ms[hs.indexOf(mx)].m;
+  } else { const rs=[...Array(24).keys()].map(h=>simOut(h,'summer').hours), a=Math.min(...rs), b=Math.max(...rs);
+    $('bMinK').textContent='Shortest, by start time'; $('bMaxK').textContent='Longest, by start time';
+    $('bMin').textContent=fmtH(a); $('bMinS').textContent='outage at '+hr(rs.indexOf(a))+', summer';
+    $('bMax').textContent=fmtH(b); $('bMaxS').textContent='outage at '+hr(rs.indexOf(b))+', summer'; }
+  const W=860,H=260,L=46,R=10,T=18,B=34, top=Math.max(30,Math.ceil(Math.max(...hs)/12)*12), y=v=>T+(H-T-B)*(1-v/top), bw=(W-L-R)/ms.length; let s='';
+  for(let g=0;g<=top;g+=12) s+=`<line x1="${L}" x2="${W-R}" y1="${y(g)}" y2="${y(g)}" stroke="${C.line}" stroke-width="2"/><text x="${L-8}" y="${y(g)+4}" text-anchor="end" font-size="12" fill="${C.muted}">${g}h</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(24)}" y2="${y(24)}" stroke="${C.batt}" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${L+4}" y="${y(24)-6}" text-anchor="start" font-family="Baloo 2" font-weight="800" font-size="13" fill="${C.batt}">1 full day</text>`;
+  hs.forEach((h,i)=>{ const x=L+i*bw+bw*.15, w=bw*.7, col=h>=24?C.batt:h>=12?C.night:C.peak;
+    s+=`<rect x="${x}" y="${y(h)}" width="${w}" height="${y(0)-y(h)}" rx="6" fill="${col}" stroke="${C.ink}" stroke-width="2"/>
+    <text x="${x+w/2}" y="${y(h)-6}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="14" fill="${C.ink}">${h>=CAP?CAP+'+':Math.round(h)}</text>
+    <text x="${x+w/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="800" fill="${C.ink}">${ms[i].m}</text>`; });
+  $('backSvg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Backup hours by month">${s}</svg>`;
+  $('mWhole').setAttribute('aria-pressed',S.mode==='whole'); $('mEss').setAttribute('aria-pressed',S.mode==='ess');
+  $('essCtl').style.display=S.mode==='ess'?'':'none'; $('essV').textContent=S.ess.toFixed(2)+' kW';
+}
+// outage run: battery full at the start hour, house on battery only
+function simOut(start, sea){
+  const o=D.opts[S.opt], base=D.prof[sea], mean=base.reduce((a,b)=>a+b,0)/24;
+  const Lp = S.mode==='whole' ? base : base.map(x=>x*S.ess/mean);
+  let e=o.u, t=0; const soc=[e];
+  while(t<CAP){ const kw=Lp[(start+t)%24]; if(e<=kw){ t+=e/kw; e=0; soc.push(0); break; } e-=kw; t+=1; soc.push(e); }
+  return {hours: e>0?CAP:t, soc, load:Lp};
+}
+
+// ---------- chapter 2 clocks
+function clock(){
+  const sea=S.cSeason, we=S.cWeekend; const cx=150,cy=150,r1=118,r0=74; let s='';
+  for(let h=0;h<24;h++){
+    const a0=(h/24)*2*Math.PI-Math.PI/2, a1=((h+1)/24)*2*Math.PI-Math.PI/2;
+    const p=(r,a)=>`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`;
+    const pk=!we && h>=8; const col=pk?C.peak:C.night;
+    s+=`<path d="M${p(r0,a0)} L${p(r1,a0)} A${r1},${r1} 0 0 1 ${p(r1,a1)} L${p(r0,a1)} A${r0},${r0} 0 0 0 ${p(r0,a0)} Z" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+    if(h%3===0){ const a=(h/24)*2*Math.PI-Math.PI/2; s+=`<text x="${cx+(r1+16)*Math.cos(a)}" y="${cy+(r1+16)*Math.sin(a)+4}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="12" fill="${C.ink}">${(h%12)||12}${h<12?'a':'p'}</text>`; }
+  }
+  const pk=we?offRate(sea):(sea==='summer'?D.rates.pk_s:D.rates.pk_w);
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0-6}" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+  <text x="${cx}" y="${cy-8}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="${C.ink}">${sea==='summer'?'Summer':'Winter'}</text>
+  <text x="${cx}" y="${cy+14}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="${C.ink}">${we?'weekend':'weekday'}</text>`;
+  $('clockSvg').innerHTML=`<svg viewBox="-10 -10 320 320" role="img" aria-label="24-hour price clock">${s}</svg>`;
+  const flat=flatRate(sea);
+  $('clockText').innerHTML = we
+   ? `<h3>Weekends are all off-peak</h3><p style="margin-top:8px">Every hour costs <b>${cents(offRate(sea))}</b> a kWh all-in, against about <b>${cents(flat)}</b> on today's flat plan. Your battery takes the weekend off and stays full, ready for an outage.</p>`
+   : `<h3>${sea==='summer'?'Summer':'Winter'} weekday prices</h3>
+   <div style="display:grid;gap:8px;margin-top:10px">
+   <div class="ro"><span><span class="pill off">Off-peak</span> midnight to 8 AM</span><b class="num">${cents(offRate(sea))}</b></div>
+   <div class="ro"><span><span class="pill peak">Peak</span> 8 AM to midnight</span><b class="num">${cents(pk)}</b></div>
+   <div class="ro"><span>Today's flat plan, any hour</span><b class="num">${cents(flat)}</b></div></div>
+   <p class="note" style="margin-top:8px">${pk>flat*1.05
+     ? `${sea==='summer'?'Summer':'Winter'} peak costs ${cents(pk-flat)} more than today's flat price. Without a battery, your expensive ${sea} evenings eat into the savings from cheap nights.`
+     : `${sea==='summer'?'Summer':'Winter'} peak is about the same as today's flat price, and nights are much cheaper. That's why switching alone pays in ${sea}.`}</p>`;
+  $('cSum').setAttribute('aria-pressed',sea==='summer'); $('cWin').setAttribute('aria-pressed',sea==='winter');
+  $('cWk').setAttribute('aria-pressed',!we); $('cWe').setAttribute('aria-pressed',we);
+}
+
+// ---------- chapter 2 day simulation
+function simulate(){
+  const o=D.opts[S.opt], sea=S.dSeason, we=S.dWeekend;
+  const p = we ? D.prof[sea+'_we'] : D.prof[sea];
+  const u=o.u; const peakUse=p.slice(8).reduce((a,b)=>a+b,0); const used=we?0:Math.min(peakUse,u);
+  const rows=[]; let soc= u - used; // start of day: what's left after yesterday, refills overnight
+  for(let h=0;h<24;h++){
+    const load=p[h]; let batt=0, charge=0, grid=load;
+    if(h<8){ charge = used/RTE/8; soc=Math.min(u, soc + charge*RTE); grid=load+charge; }
+    else if(!we){ batt=Math.min(load,soc); soc-=batt; grid=load-batt; }
+    rows.push({h,load,batt,charge,grid,soc,price:rate(sea,we,h)});
+  }
+  return rows;
+}
+
+function sceneOut(){
+  const o=D.opts[S.opt], sea=S.dSeason, r=simOut(S.outStart, sea), span=Math.min(CAP, Math.ceil(r.hours)+1);
+  if(S.outT>span) S.outT=span; const t=S.outT, h=(S.outStart+t)%24;
+  const soc = t<r.soc.length ? r.soc[t] : 0, level=o.u?soc/o.u:0, alive = t < r.hours;
+  const night = h<6 || h>=20, dusk = h>=17 && h<20, dawn = h>=6 && h<8;
+  const sky = mix(skyAt(h+0.5, sea==='summer'?'#7FA9C4':'#A3B4C2'),'#3A3F55',.35), dk=darkness(h+0.5);
+  const ang = Math.PI*(1-(h-5)/15); const sunX=320+250*Math.cos(ang), sunY=230-150*Math.max(0,Math.sin(ang));
+  const lit = alive; const load = r.load[h];
+  $('hour').max=span; $('hour').value=t; $('hourK').textContent='Hours into the outage';
+  $('hourLbl').textContent=t+' hrs ('+hr(h)+')';
+  $('scene').innerHTML=`<svg viewBox="0 0 640 300" role="img" aria-label="Power outage, ${t} hours in">
+  <rect width="640" height="300" fill="${sky}"/><rect width="640" height="300" fill="#000" opacity=".18"/>
+  ${dk>0?Array.from({length:18},(_,i)=>`<circle cx="${(i*97)%640}" cy="${(i*53)%120+10}" r="2" fill="#fff" opacity="${(.8*dk).toFixed(2)}"/>`).join(''):''}
+  ${!night?(sunX<440||sunY<90?`<circle cx="${sunX}" cy="${sunY}" r="26" fill="#FFD58A" stroke="${C.ink}" stroke-width="4" opacity=".8"/>`:''):`<path d="M560 60 a28 28 0 1 0 22 46 a22 22 0 1 1 -22 -46 Z" fill="#F4F1DE" stroke="${C.ink}" stroke-width="3"/>`}
+  <rect y="242" width="640" height="58" fill="${sea==='summer'?'#7FB07C':'#C9D0D6'}"/><path d="M0 242 H640" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="58" y="80" width="12" height="164" fill="#8A6A4A" stroke="${C.ink}" stroke-width="3"/><rect x="34" y="88" width="60" height="9" fill="#8A6A4A" stroke="${C.ink}" stroke-width="3"/>
+  <g transform="translate(16,20)"><rect width="110" height="40" rx="10" fill="${C.warn}" stroke="${C.ink}" stroke-width="3"/>
+  <text x="55" y="26" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="16" fill="#fff">GRID DOWN</text></g>
+  <path d="M94 96 C130 108 150 116 165 122" stroke="${C.ink}" stroke-width="3" fill="none"/><path d="M200 132 C220 138 235 144 250 150" stroke="${C.ink}" stroke-width="3" fill="none"/>
+  <g transform="translate(182,128)"><path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="${C.warn}" stroke-width="6" stroke-linecap="round"/></g>
+  <path d="M240 160 L340 86 L440 160 Z" fill="${C.peak}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="256" y="158" width="168" height="86" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="276" y="176" width="34" height="30" fill="${lit?'#FFE7A8':'#3A4560'}" stroke="${C.ink}" stroke-width="3"/>
+  <rect x="370" y="176" width="34" height="30" fill="${lit?'#FFE7A8':'#3A4560'}" stroke="${C.ink}" stroke-width="3"/>
+  ${lit?`<circle cx="293" cy="191" r="26" fill="#FFE7A8" opacity=".25"/><circle cx="387" cy="191" r="26" fill="#FFE7A8" opacity=".25"/>`:''}
+  <rect x="324" y="200" width="30" height="44" fill="${C.night}" stroke="${C.ink}" stroke-width="3"/>
+  ${battery(490,140,90,104,level,alive?(level<0.15?'tired':'happy'):'tired')}
+  ${alive?`<path d="M490 200 C470 200 450 205 424 205" stroke="${C.batt}" stroke-width="7" fill="none" class="flow" stroke-linecap="round" opacity=".55"/>${dots('M490 200 C470 200 450 205 424 205',C.batt,3,1.2)}`:''}
+  <text x="535" y="266" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="${C.ink}">${Math.round(level*100)}% full</text>
+  </svg>`;
+  const what = S.mode==='whole'?'the whole house':'your essentials';
+  $('readout').innerHTML=`
+   <div class="ro"><span>Grid</span><b><span class="pill" style="background:${C.warn};color:#fff">Down</span></b></div>
+   <div class="ro"><span>Outage started</span><b class="num">${hr(S.outStart)}</b></div>
+   <div class="ro"><span>Running</span><b>${S.mode==='whole'?'Whole house':'Essentials only'}</b></div>
+   <div class="ro"><span>Your house is using</span><b class="num">${alive?load.toFixed(2):'0.00'} kWh</b></div>
+   <div class="ro"><span>Battery left</span><b class="num">${soc.toFixed(1)} of ${o.u} kWh</b></div>
+   <p class="note">Assumes the battery is full when the outage hits. Setting a backup reserve keeps it that way. Switch whole house or essentials in chapter 1.</p>`;
+  $('outCounter').innerHTML = alive ? `<span class="counter">💡 Lights on: ${t} hrs</span>` : `<span class="counter" style="color:#fff;background:${C.warn}">Battery empty after ${fmtH(r.hours)}</span>`;
+  $('buddySays').textContent='🔋 '+(alive
+    ? (t===0 ? `The grid just went down at ${hr(S.outStart)}. I've got ${what} from here. Hit play and watch.` : `${t} hours in and ${what} is still running on me. ${soc.toFixed(1)} kWh left, about ${fmtH(r.hours-t)} to go at this pace.`)
+    : `I carried ${what} for about ${fmtH(r.hours)} on this ${sea} day. ${r.hours>=24?'That\'s a full day and night.':'A second battery, or running just your essentials, stretches that a lot.'}`);
+  // drain chart
+  const W=860,H=170,Lx=40,B=24, X=v=>Lx+(W-Lx-10)*v/span, Y=p=>10+(H-B-10)*(1-p); let s='';
+  for(let i=0;i<span;i++){ const hh=(S.outStart+i)%24; if(hh>=21||hh<7) s+=`<rect x="${X(i)}" y="10" width="${X(i+1)-X(i)}" height="${H-B-10}" fill="${C.night}" opacity=".08"/>`; }
+  [0,.5,1].forEach(f=>s+=`<line x1="${Lx}" x2="${W-10}" y1="${Y(f)}" y2="${Y(f)}" stroke="${C.line}" stroke-width="2"/><text x="${Lx-6}" y="${Y(f)+4}" text-anchor="end" font-size="11" fill="${C.muted}">${f*100}%</text>`);
+  const pts=r.soc.map((v,i)=>`${X(Math.min(i,r.hours))},${Y(v/o.u)}`).join(' ');
+  s+=`<polyline points="${pts}" fill="none" stroke="${C.batt}" stroke-width="4" stroke-linejoin="round"/>`;
+  s+=`<line x1="${X(t)}" x2="${X(t)}" y1="10" y2="${H-B}" stroke="${C.ink}" stroke-width="2.5"/><circle cx="${X(t)}" cy="${Y(level)}" r="6" fill="${C.batt}" stroke="${C.ink}" stroke-width="2.5"/>`;
+  const st = span<=30?3:span<=60?6:12; for(let i=0;i<=span;i+=st) s+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="${C.muted}">${hr((S.outStart+i)%24)}</text>`;
+  $('dayBars').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Battery charge during the outage">${s}</svg>`;
+  $('dSum').setAttribute('aria-pressed',sea==='summer'); $('dWin').setAttribute('aria-pressed',sea==='winter');
+  $('dWk').setAttribute('aria-pressed',!S.dWeekend); $('dWe').setAttribute('aria-pressed',S.dWeekend);
+}
+function scene(){
+  $('dayLegend').style.display=S.out?'none':'';
+  if(S.out) return sceneOut();
+  $('hour').max=23; $('hourK').textContent='Time of day'; $('outCounter').innerHTML='';
+  const rows=simulate(), o=D.opts[S.opt], sea=S.dSeason, we=S.dWeekend, h=S.hour, r=rows[h];
+  const night = h<6 || h>=20, dusk = h>=17 && h<20, dawn = h>=6 && h<8;
+  const sky = skyAt(h+0.5, sea==='summer'?'#9CD3F5':'#C9DCEB'), dk=darkness(h+0.5);
+  const ang = Math.PI*(1-(h-5)/15); const sunX=320+250*Math.cos(ang), sunY=230-150*Math.max(0,Math.sin(ang));
+  const level = o.u? r.soc/o.u : 0;
+  const emptyAt = rows.findIndex(x=>x.h>=8 && x.soc<0.05 && !we);
+  const takeover = !we && emptyAt>=8 && (h===emptyAt || h===emptyAt+1);
+  const mood = (h<8) ? 'sleep' : (level<0.05 && !we ? 'tired' : 'happy');
+  const peak = !we && h>=8;
+  const gridOn = r.grid>0.01, battOn=r.batt>0.01, charging=r.charge>0.01;
+  const lit = h>=17 || h<7;
+  $('scene').innerHTML=`<svg viewBox="0 0 640 300" role="img" aria-label="House, utility pole and battery at ${hr(h)}">
+  <defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(sky,'#1C2B4A',.18)}"/><stop offset="1" stop-color="${sky}"/></linearGradient></defs>
+  <rect width="640" height="300" fill="url(#skyg)"/>
+  ${dk>0?Array.from({length:18},(_,i)=>`<circle cx="${(i*97)%640}" cy="${(i*53)%120+10}" r="2" fill="#fff" opacity="${(.8*dk).toFixed(2)}"/>`).join(''):''}
+  ${!night?`<circle cx="${sunX}" cy="${sunY}" r="26" fill="#FFD58A" stroke="${C.ink}" stroke-width="4"/>`:`<path d="M560 60 a28 28 0 1 0 22 46 a22 22 0 1 1 -22 -46 Z" fill="#F4F1DE" stroke="${C.ink}" stroke-width="3"/>`}
+  <rect y="242" width="640" height="58" fill="${sea==='summer'?'#9ED39A':'#E9EEF2'}"/><path d="M0 242 H640" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="58" y="80" width="12" height="164" fill="#8A6A4A" stroke="${C.ink}" stroke-width="3"/><rect x="34" y="88" width="60" height="9" fill="#8A6A4A" stroke="${C.ink}" stroke-width="3"/>
+  <g transform="translate(16,20)"><g class="${takeover?'pulse':''}"><rect width="96" height="40" rx="10" fill="${peak?C.peak:C.night}" stroke="${C.ink}" stroke-width="3"/>
+  <text x="48" y="17" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="13" fill="${peak?C.ink:'#fff'}">${peak?'PEAK':'OFF-PEAK'}</text>
+  <text x="48" y="33" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="${peak?C.ink:'#fff'}">${cents(r.price)}</text></g></g>
+  <path d="M94 96 C170 120 200 120 250 150" stroke="${C.ink}" stroke-width="3" fill="none"/>
+  ${gridOn?`<path d="M94 96 C170 120 200 120 250 150" stroke="${peak?C.peak:C.night}" stroke-width="7" fill="none" class="flow" stroke-linecap="round" opacity=".55"/>${dots('M94 96 C170 120 200 120 250 150',peak?C.peak:'#8FB0F0')}`:''}
+  <path d="M240 160 L340 86 L440 160 Z" fill="${C.peak}" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="256" y="158" width="168" height="86" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+  <rect x="276" y="176" width="34" height="30" fill="${lit?'#FFE7A8':'#DCE7F2'}" stroke="${C.ink}" stroke-width="3"/>
+  <rect x="370" y="176" width="34" height="30" fill="${lit?'#FFE7A8':'#DCE7F2'}" stroke="${C.ink}" stroke-width="3"/>
+  <rect x="324" y="200" width="30" height="44" fill="${C.night}" stroke="${C.ink}" stroke-width="3"/>
+  ${battery(490,140,90,104,level,mood)}
+  ${battOn?`<path d="M490 200 C470 200 450 205 424 205" stroke="${C.batt}" stroke-width="7" fill="none" class="flow" stroke-linecap="round" opacity=".55"/>${dots('M490 200 C470 200 450 205 424 205',C.batt,3,1.2)}`:''}
+  ${charging?`<path d="M424 222 C450 222 470 226 490 226" stroke="${C.night}" stroke-width="7" fill="none" class="flow" stroke-linecap="round" opacity=".55"/>${dots('M424 222 C450 222 470 226 490 226','#8FB0F0',3,1.2)}`:''}
+  ${takeover?`<g transform="translate(150,30)"><rect width="300" height="44" rx="12" fill="#FFF8E6" stroke="${C.ink}" stroke-width="3"/><text x="150" y="20" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="${C.ink}">Battery's done for today</text><text x="150" y="37" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="14" fill="${C.peak}">Grid takes over at ${cents(r.price)}</text></g>`:''}
+  ${mood==='sleep'?`<text x="584" y="132" font-family="Baloo 2" font-weight="800" font-size="20" fill="${night?'#fff':C.ink}">z z</text>`:''}
+  <text x="535" y="266" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="${C.ink}">${Math.round(level*100)}% full</text>
+  </svg>`;
+  // running totals
+  let flat=0,tou=0,nob=0; for(let i=0;i<=h;i++){ const x=rows[i]; flat+=x.load*flatRate(sea); tou+=x.grid*x.price; nob+=x.load*x.price; }
+  let flatD=0,touD=0,nobD=0; rows.forEach(x=>{flatD+=x.load*flatRate(sea); touD+=x.grid*x.price; nobD+=x.load*x.price;});
+  $('hourLbl').textContent=hr(h)+(h===23?' to midnight':'');
+  $('readout').innerHTML=`
+   <div class="ro"><span>Right now</span><b>${peak?'<span class="pill peak">Peak</span>':'<span class="pill off">Off-peak</span>'}</b></div>
+   <div class="ro"><span>Your house is using</span><b class="num">${r.load.toFixed(2)} kWh</b></div>
+   <div class="ro"><span>From the battery</span><b class="num" style="color:${C.batt}">${r.batt.toFixed(2)} kWh</b></div>
+   <div class="ro"><span>${charging?'From the grid (incl. charging)':'From the grid'}</span><b class="num">${r.grid.toFixed(2)} kWh</b></div>
+   <div class="ro"><span>Battery left</span><b class="num">${r.soc.toFixed(1)} of ${o.u} kWh</b></div>
+   <div class="ro"><span>Cost so far, flat plan</span><b class="num">$${flat.toFixed(2)}</b></div>
+   <div class="ro"><span>Cost so far, TOU + battery</span><b class="num" style="color:${C.batt}">$${tou.toFixed(2)}</b></div>
+   <p class="note">Whole day: flat $${flatD.toFixed(2)} · TOU alone $${nobD.toFixed(2)} · TOU + battery $${touD.toFixed(2)}</p>`;
+  let say;
+  if(we) say=`Weekends are all off-peak, so I'm just resting at ${Math.round(level*100)}%. If the power goes out, I'm ready.`;
+  else if(h<8) say=`It's ${hr(h)} and power is cheap (${cents(r.price)}). I'm filling up so you can skip the expensive hours later.`;
+  else if(takeover && h===emptyAt) say=`That's me empty for today. The grid takes over at ${cents(r.price)} for the rest of the evening. ${S.dSeason==='summer'?'Summer evenings are long. A second battery would cover them.':''}`;
+  else if(r.batt>0.01) say=`Peak time! Power from the grid costs ${cents(r.price)} right now, so I'm running your house myself. ${r.soc.toFixed(1)} kWh left.`;
+  else if(emptyAt>=0 && h>=emptyAt) say=`${h===emptyAt?'That\'s me empty. ':''}I ran out at about ${hr(emptyAt)} on this ${S.dSeason} day, so the rest of the evening comes from the grid at peak price. ${S.dSeason==='summer'?'Summer evenings are long. A second battery would cover them.':''}`;
+  else say=`I'm topped up and waiting.`;
+  $('buddySays').textContent='🔋 '+say;
+  // day bars
+  const W=860,H=170,L=34,B=24,bw=(W-L-6)/24; const mx=Math.max(2.4,...rows.map(x=>x.load+x.charge))*1.08; let s='';
+  rows.forEach((x,i)=>{ let base=H-B; const X=L+i*bw+2;
+    const parts = (x.h<8||we) ? [[x.load,C.offuse],[x.charge,C.night]] : [[x.batt,C.batt],[x.grid,C.peak]];
+    parts.forEach(([v,c])=>{ const bh=(H-B-10)*v/mx; if(bh>0.2){ s+=`<rect x="${X}" y="${base-bh}" width="${bw-4}" height="${bh}" fill="${c}" stroke="${C.ink}" stroke-width="1"/>`; base-=bh; }});
+    if(i===h) s+=`<rect x="${X-2}" y="4" width="${bw}" height="${H-B-2}" fill="none" stroke="${C.ink}" stroke-width="2.5" rx="4"/>`;
+    if(i%3===0) s+=`<text x="${X+(bw-4)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="${C.muted}" font-family="Nunito">${(i%12)||12}${i<12?'a':'p'}</text>`;
+  });
+  $('dayBars').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hour by hour energy for a typical ${sea} ${we?'weekend':'weekday'}">${s}</svg>`;
+  $('dSum').setAttribute('aria-pressed',sea==='summer'); $('dWin').setAttribute('aria-pressed',sea==='winter');
+  $('dWk').setAttribute('aria-pressed',!we); $('dWe').setAttribute('aria-pressed',we);
+}
+
+// ---------- chapter 3 split
+function split(){
+  const o=D.opts[S.opt], sw=D.switch, b=o.battery;
+  const W=860,H=210,L=110, mx=Math.max(240, b.summer+Math.max(0,sw.summer), b.winter+sw.winter)*1.15; const sc=v=>(W-L-80)*v/mx;
+  let s='';
+  [['Summer',sw.summer,b.summer,30],['Winter',sw.winter,b.winter,110]].forEach(([lab,a,bb,y])=>{
+    s+=`<text x="${L-12}" y="${y+28}" text-anchor="end" font-family="Baloo 2" font-weight="800" font-size="18" fill="${C.ink}">${lab}</text>`;
+    const wa=sc(Math.max(0,a)), wb=sc(bb);
+    if(wa>0) s+=`<rect x="${L}" y="${y}" width="${wa}" height="44" fill="${C.flat}" stroke="${C.ink}" stroke-width="3" rx="6"/><text x="${L+wa/2}" y="${y+28}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#fff">${money(a)}</text>`;
+    s+=`<rect x="${L+wa}" y="${y}" width="${wb}" height="44" fill="${C.batt}" stroke="${C.ink}" stroke-width="3" rx="6"/><text x="${L+wa+wb/2}" y="${y+28}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#fff">${money(bb)}</text>`;
+    s+=`<text x="${L+wa+wb+10}" y="${y+28}" font-family="Baloo 2" font-weight="800" font-size="17" fill="${C.ink}">= ${money(a+bb)}${a<0?`<tspan font-size="13" fill="#C8452F"> (after ${money(-a)} lost to switching)</tspan>`:''}</text>`;
+  });
+  s+=`<rect x="${L}" y="185" width="14" height="14" fill="${C.flat}" stroke="${C.ink}"/><text x="${L+20}" y="197" font-size="13" font-family="Nunito" fill="${C.ink}">Switching plans</text>
+      <rect x="${L+150}" y="185" width="14" height="14" fill="${C.batt}" stroke="${C.ink}"/><text x="${L+170}" y="197" font-size="13" font-family="Nunito" fill="${C.ink}">The battery</text>`;
+  $('splitSvg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Savings split by season">${s}</svg>`;
+  const swt=sw.summer+sw.winter, bt=b.summer+b.winter, tot=swt+bt;
+  $('splitTip1').innerHTML=`<b>Switching plans: ${money(swt)} a year (${Math.round(100*swt/tot)}%).</b> ${sw.summer<=0?'All of it comes in winter. In summer, peak power costs more than today\'s flat price and cancels out your cheap nights.':money(sw.summer)+' in summer and '+money(sw.winter)+' in winter, with no change in how you live.'}`;
+  $('splitTip2').innerHTML=`<b>The battery (${o.name}): ${money(bt)} a year (${Math.round(100*bt/tot)}%).</b> ${money(b.summer)} in summer and ${money(b.winter)} in winter. The battery is what makes summer pay.`;
+}
+
+// ---------- chapter 4 months
+function months(){
+  const W=860,H=250,L=44,B=28, top=Math.max(...D.monthly.map(m=>m.el1)), st=top>900?300:top>450?200:100, mx=Math.ceil(top*1.1/st)*st, bw=(W-L-8)/12; let s='';
+  Array.from({length:Math.floor(mx/st)},(_,i)=>(i+1)*st).forEach(v=>{ const y=10+(H-B-10)*(1-v/mx); s+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${C.line}" stroke-width="2"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="${C.muted}" font-family="Nunito">$${v}</text>`; });
+  D.monthly.forEach((m,i)=>{ const x=L+i*bw+4, w=(bw-10)/3;
+    [[m.el1,C.flat],[m.tou0,C.peak],[m.tou1,C.batt]].forEach(([v,c],j)=>{ const bh=(H-B-10)*v/mx; s+=`<rect x="${x+j*w}" y="${H-B-bh}" width="${w-1}" height="${bh}" fill="${c}" stroke="${C.ink}" stroke-width="1.2"/>`; });
+    s+=`<rect class="mhit" data-i="${i}" x="${x-2}" y="0" width="${bw-6}" height="${H-B+4}" fill="transparent" style="cursor:pointer" tabindex="0" role="button" aria-label="${m.m} details"/>`;
+    s+=`<text x="${x+1.5*w}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="800" fill="${C.ink}" font-family="Nunito">${m.m}</text>`;
+  });
+  $('monthSvg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly all-in energy cost">${s}</svg>`;
+  document.querySelectorAll('.mhit').forEach(el=>{ const f=()=>{ const m=D.monthly[+el.dataset.i];
+    $('monthPick').innerHTML=`<b>${m.m}:</b> ${m.kwh} kWh used. Flat plan ${money(m.el1)} · time-of-use alone ${money(m.tou0)} (${m.el1-m.tou0>=0?'saves '+money(m.el1-m.tou0):'costs '+money(m.tou0-m.el1)+' more'}) · with ${D.refName} ${money(m.tou1)} (battery adds ${money(m.tou0-m.tou1)}). That battery ran short on ${m.short} of ${m.wk} weekdays.`; };
+    el.addEventListener('click',f); el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();f();} }); });
+}
+
+// ---------- chapter 5 ahead
+function ahead(){
+  const o=D.opts[S.opt], W=860,H=260,L=58,B=30, mx=o.cum[24]*1.1; let s='';
+  const X=i=>L+(W-L-20)*(i/24), Y=v=>10+(H-B-10)*(1-v/mx);
+  [0.25,0.5,0.75,1].forEach(f=>{ const v=mx*f; s+=`<line x1="${L}" x2="${W-20}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.line}" stroke-width="2"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="${C.muted}" font-family="Nunito">$${Math.round(v/1000)}k</text>`; });
+  const pts=o.cum.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  s+=`<polygon points="${X(0)},${Y(0)} ${pts} ${X(24)},${Y(0)}" fill="${C.batt}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${C.batt}" stroke-width="4" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${X(24)}" cy="${Y(o.cum[24])}" r="7" fill="${C.batt}" stroke="${C.ink}" stroke-width="3"/><text x="${X(24)-10}" y="${Y(o.cum[24])+24}" text-anchor="end" font-family="Baloo 2" font-weight="800" font-size="15" fill="${C.ink}">${money(o.cum[24])} by 2051</text>`;
+  [0,4,9,14,19,24].forEach(i=>s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${C.muted}" font-family="Nunito">${2027+i}</text>`);
+  $('aheadSvg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative savings over 25 years">${s}</svg>`;
+  $('aheadTxt').innerHTML=`With ${o.name}, savings start at about ${money(o.cum[0])} in 2027 and grow with each rate increase. Total over 25 years: <b>${money(o.cum[24])}</b>.`;
+}
+
+// ---------- chapter 6 cards
+function cards(){}
+function hero(){ const o=D.opts[S.opt], sw=D.switch.summer+D.switch.winter, bt=o.battery.summer+o.battery.winter;
+  $('hBack').textContent='≈'+Math.round(o.backup)+' hrs'; $('hBackLbl').textContent='backup for the whole house';
+  $('hTotal').textContent=money(sw+bt); $('hTotalLbl').textContent='saved a year';
+  $('hBatt').textContent=money(bt); $('hSplitLbl').textContent='from the battery, plus '+money(sw)+' from switching plans'; }
+
+function renderAll(){ hero(); backup(); clock(); scene(); split(); months(); ahead(); cards(); }
+
+// ---------- controls
+$('cSum').onclick=()=>{S.cSeason='summer';clock()}; $('cWin').onclick=()=>{S.cSeason='winter';clock()};
+$('cWk').onclick=()=>{S.cWeekend=false;clock()}; $('cWe').onclick=()=>{S.cWeekend=true;clock()};
+$('dSum').onclick=()=>{S.dSeason='summer';scene()}; $('dWin').onclick=()=>{S.dSeason='winter';scene()};
+$('dWk').onclick=()=>{S.dWeekend=false;scene()}; $('dWe').onclick=()=>{S.dWeekend=true;scene()};
+$('hour').addEventListener('input',e=>{ if(S.out) S.outT=+e.target.value; else S.hour=+e.target.value; scene(); });
+S.speed=1;
+function stopPlay(){ if(S.playing){clearTimeout(S.playing);S.playing=null;} $('play').textContent=S.out?'▶ Play the outage':'▶ Play the day'; }
+function tick(){
+  if(S.out){ const end=+$('hour').max; if(S.outT>=end){stopPlay();return;} S.outT++; }
+  else { if(S.hour>=23){stopPlay();return;} S.hour++; $('hour').value=S.hour; }
+  scene(); S.playing=setTimeout(tick,(S.out?450:700)/S.speed);
+}
+$('play').onclick=()=>{
+  if(S.playing){ stopPlay(); return; }
+  $('play').textContent='❚❚ Pause';
+  if(S.out) S.outT=0; else { S.hour=0; $('hour').value=0; }
+  scene(); S.playing=setTimeout(tick,(S.out?450:700)/S.speed);
+};
+$('speed').onclick=()=>{ S.speed=S.speed===1?2:1; $('speed').textContent=S.speed+'×'; };
+$('outage').onclick=()=>{ stopPlay(); S.out=!S.out; $('outage').setAttribute('aria-pressed',S.out); $('outage').textContent=S.out?'↺ Back to a normal day':'⚡ Power outage';
+  if(S.out){ S.outStart=S.hour; S.outT=0; } else { $('hour').value=S.hour; } stopPlay(); scene(); };
+$('mWhole').onclick=()=>{S.mode='whole';backup();scene()}; $('mEss').onclick=()=>{S.mode='ess';backup();scene()};
+$('ess').addEventListener('input',e=>{S.ess=+e.target.value;backup();scene()});
+if(D.signed!=null && D.signed>=0) S.opt=D.signed; selects.forEach(id=>$(id).value=S.opt);
+heroArt(); renderAll();
+if('IntersectionObserver' in window){ const chips=[...document.querySelectorAll('nav.chips a')];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ chips.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));
+    const a=chips.find(a=>a.getAttribute('href')==='#'+e.target.id); if(a) a.scrollIntoView({block:'nearest',inline:'center'}); } }),{rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('header.hero,section.ch').forEach(el=>io.observe(el)); }
+</script>
+</body>
+</html>

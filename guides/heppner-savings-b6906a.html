@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nancy's Yearly Savings: Solar, Battery and Time-of-Use</title>
+<style>
+:root{--navy:#15243D;--navy2:#1E3254;--gold:#C9A13B;--gold2:#E8C766;--cream:#FAF5E8;--ink:#1F2937;--mute:#6B7280;--line:#E5E7EB;--sun:#F2B705;--bat:#16A34A;--grid:#3B82F6;--peak:#EF6C4A;--off:#5B8DEF}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+section{padding:46px 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:34px;line-height:1.15;margin:8px 0 10px;font-weight:700}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:26px;line-height:1.2;margin:6px 0 10px;color:var(--navy)}
+p{margin:0 0 12px;font-size:16px}
+.mute{color:var(--mute)}
+/* hero */
+.hero{background:radial-gradient(900px 420px at 85% 0%,#22406B 0%,var(--navy) 62%);color:#fff;border-bottom:5px solid var(--gold);padding:44px 0 40px}
+.hero h1{color:#fff}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:18px 0 6px}
+.big .n{font-family:Georgia,serif;font-size:76px;font-weight:700;color:var(--gold2);line-height:1;font-variant-numeric:tabular-nums}
+.big .u{font-size:20px;color:#DCE4F2}
+.hero .sub{font-size:18px;color:#DCE4F2;max-width:640px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 14px;font-size:14px}
+.pill b{color:var(--gold2)}
+/* waterfall */
+.wf{width:100%;height:auto;display:block;margin-top:10px}
+.wf .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.wf.on .bar{transform:scaleY(1)}
+.wf .lbl,.wf .val{opacity:0;transition:opacity .4s}
+.wf.on .lbl,.wf.on .val{opacity:1}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.card{flex:1 1 180px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.card .k{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.card .v{font-size:28px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.card .s{font-size:13px;color:var(--mute)}
+.card.g{background:var(--cream);border-color:#EAD9A6}
+.card.g .v{color:#8A6A12}
+/* clock strip */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 14px}
+.seg button{font:inherit;font-size:14px;border:0;background:#fff;padding:8px 16px;cursor:pointer;color:var(--ink)}
+.seg button.on{background:var(--navy);color:#fff}
+.strip{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin:8px 0 4px}
+.strip div{height:34px;border-radius:4px}
+.ticks{display:grid;grid-template-columns:repeat(24,1fr);font-size:10.5px;color:var(--mute);text-align:center}
+.rates{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.rate{flex:1 1 160px;border-radius:12px;padding:12px 14px;color:#fff}
+.rate .r{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.rate .t{font-size:13px;opacity:.9}
+/* day sim */
+.day{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px;background:#FCFCFD}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{font-family:Georgia,serif;font-size:28px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;color:#fff}
+.play{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;padding:9px 16px;background:var(--gold);color:var(--navy);cursor:pointer}
+.batt{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:14px}
+.cell{width:150px;height:26px;border:2px solid var(--navy);border-radius:6px;position:relative;overflow:hidden;background:#fff}
+.cell i{position:absolute;left:0;top:0;bottom:0;background:var(--bat);transition:width .35s}
+.cell:after{content:"";position:absolute;right:-6px;top:7px;width:4px;height:8px;background:var(--navy);border-radius:0 2px 2px 0}
+.what{font-size:15px;min-height:46px;margin:6px 0 0}
+.daysvg{width:100%;height:auto;display:block;margin-top:6px}
+/* months */
+.mchart{width:100%;height:auto;display:block}
+.mchart .b{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .7s ease}
+.mchart.on .b{transform:scaleY(1)}
+/* byob */
+.byob{border:2px dashed var(--gold);border-radius:14px;padding:18px 18px 8px;background:var(--cream);margin-top:6px}
+.byob h3{margin:0 0 6px;font-size:19px;color:var(--navy)}
+.status{display:inline-block;font-size:12px;font-weight:700;background:#FEF3C7;color:#92400E;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+ul{margin:6px 0 12px;padding-left:20px}
+li{margin:4px 0}
+/* 25 yr */
+.yr{width:100%;height:auto;display:block}
+.yr path.l{stroke-dasharray:2000;stroke-dashoffset:2000;transition:stroke-dashoffset 2.2s ease}
+.yr.on path.l{stroke-dashoffset:0}
+.fine{font-size:13px;color:var(--mute)}
+.fine p{font-size:13px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}
+.reveal.on{opacity:1;transform:none}
+@media (max-width:600px){h1{font-size:27px}.big .n{font-size:56px}h2{font-size:22px}.ticks span:nth-child(odd){visibility:hidden}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Nancy Heppner · 9 Bank St, Croton-on-Hudson</div>
+    <h1>What solar, a battery and time-of-use save you each year</h1>
+    <div class="big"><span class="n" id="hero">$0</span><span class="u">estimated savings in year one</span></div>
+    <p class="sub">Your yearly electric cost goes from about <b>$2,470</b> to about <b>$1,360</b>. That's roughly <b>45% less</b>, built from your own Con Ed usage and your November bill.</p>
+    <div class="pills">
+      <span class="pill">4 REC panels · <b>1.84 kW</b> · about <b>1,782 kWh</b> a year</span>
+      <span class="pill">2 Enphase IQ Battery 10C · <b>20 kWh</b></span>
+      <span class="pill">Con Ed time-of-use rate</span>
+    </div>
+  </div>
+</div>
+
+<section class="reveal"><div class="wrap">
+  <div class="eyebrow">Your yearly savings</div>
+  <h2>How the three pieces stack up</h2>
+  <p>Each piece adds its own savings on top of the one before. The order matters: time-of-use makes your solar and battery worth more, because they cover the hours when power costs the most.</p>
+  <svg class="wf" id="wf" viewBox="0 0 840 360" role="img" aria-label="Yearly cost falling from today to after solar, battery and time-of-use"></svg>
+  <div class="cards">
+    <div class="card"><div class="k">Switch to time-of-use</div><div class="v">$301</div><div class="s">a year, just by changing rate plans</div></div>
+    <div class="card"><div class="k">Solar</div><div class="v">$539</div><div class="s">a year, after the small Con Ed solar charge</div></div>
+    <div class="card"><div class="k">Battery</div><div class="v">$268</div><div class="s">a year, by covering your evenings</div></div>
+    <div class="card g"><div class="k">Total, year one</div><div class="v">$1,108</div><div class="s">plus Con Ed's battery program once Enphase is approved</div></div>
+  </div>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="eyebrow">Time-of-use, simply</div>
+  <h2>Same power, two prices</h2>
+  <p>Today you pay about the same price for every kilowatt-hour. On time-of-use, power is cheaper overnight and on weekends, and pricier on weekday days and evenings. Your solar and battery cover the pricey hours, and the battery refills overnight at the cheap price.</p>
+  <div class="seg" id="seaSeg"><button data-s="winter" class="on">Winter (Oct to May)</button><button data-s="summer">Summer (Jun to Sep)</button></div>
+  <div class="strip" id="strip"></div>
+  <div class="ticks" id="ticks"></div>
+  <div class="rates">
+    <div class="rate" style="background:var(--peak)"><div class="t">Weekday peak, 8 AM to midnight</div><div class="r" id="rPk">0¢</div><div class="t">per kWh, all-in</div></div>
+    <div class="rate" style="background:var(--off)"><div class="t">Off-peak, midnight to 8 AM and all weekend</div><div class="r" id="rOff">0¢</div><div class="t">per kWh, all-in</div></div>
+    <div class="rate" style="background:#64748B"><div class="t">What you pay today (flat)</div><div class="r" id="rFlat">0¢</div><div class="t">per kWh, all-in</div></div>
+  </div>
+
+  <div class="day">
+    <div class="dayhead">
+      <div><div class="eyebrow" style="color:var(--mute)">A typical weekday at your house</div><div class="clock" id="clk">12:00 AM</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="badge" id="bdg" style="background:var(--off)">Off-peak</span><button class="play" id="play">▶ Play the day</button></div>
+    </div>
+    <div class="batt"><span>Battery</span><div class="cell"><i id="cellI" style="width:0%"></i></div><b id="cellT">0%</b></div>
+    <p class="what" id="what">Press play to watch where your power comes from, hour by hour.</p>
+    <svg class="daysvg" id="daysvg" viewBox="0 0 840 230"></svg>
+    <div class="legend"><span><i style="background:var(--sun)"></i>Your solar</span><span><i style="background:var(--bat)"></i>Your battery</span><span><i style="background:var(--grid)"></i>Grid, cheap off-peak</span><span><i style="background:var(--peak)"></i>Grid, peak</span><span><i style="background:#A7C4F5"></i>Grid power refilling the battery</span></div>
+  </div>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="eyebrow">Month by month</div>
+  <h2>Your use and your solar</h2>
+  <p>Your four panels make the most in spring and summer. Your use stays fairly steady all year, with the winter bump from the hot tub. Every kilowatt-hour the panels make is one you don't buy, and on time-of-use most of them land in the pricier daytime hours.</p>
+  <svg class="mchart" id="mchart" viewBox="0 0 840 300"></svg>
+  <div class="legend"><span><i style="background:#CBD5E1"></i>Your use (kWh)</span><span><i style="background:var(--sun)"></i>Solar made (kWh, estimated)</span></div>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="eyebrow">Con Edison's Bring Your Own Battery program</div>
+  <h2>Getting paid for your battery, on top</h2>
+  <div class="byob">
+    <span class="status">Not counted in your savings yet</span>
+    <h3>Potential: about $400 a year</h3>
+    <ul>
+      <li><b>How it works:</b> on a handful of hot summer weekdays, Con Ed asks enrolled batteries to send some stored power to the grid. Events run May 1 to September 30 and last up to 4 hours.</li>
+      <li><b>What it pays:</b> $100 per kW of average performance over the summer, paid by Con Ed after the season.</li>
+      <li><b>Your batteries:</b> about 16 kWh of your 20 kWh over a 4-hour event is about 4 kW, or about $400 a summer. You keep the rest for backup.</li>
+      <li><b>The catch, plainly:</b> right now Con Ed's approved list only includes Tesla and SolarEdge batteries. Enphase isn't listed yet. Con Ed adds providers as they're approved, and we'll enroll you as soon as Enphase is on it.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="reveal"><div class="wrap">
+  <div class="eyebrow">The long view</div>
+  <h2>About $39,000 over 25 years</h2>
+  <p>Con Ed's approved rate plan raises bills about 3% a year through 2028, and we assume the same after that. Your savings grow with them. This counts the panels fading about half a percent a year and the battery about 1% a year.</p>
+  <svg class="yr" id="yr" viewBox="0 0 840 280"></svg>
+  <div class="cards">
+    <div class="card"><div class="k">Year one</div><div class="v">$1,108</div></div>
+    <div class="card"><div class="k">First 10 years</div><div class="v">$12,565</div></div>
+    <div class="card g"><div class="k">25 years</div><div class="v">$39,263</div><div class="s">about 15 years to cover your net price of $19,788</div></div>
+  </div>
+</div></section>
+
+<section style="border-bottom:0"><div class="wrap fine">
+  <p><b>How we got these numbers.</b> Your Con Ed hourly usage (6,729 kWh, Dec 2025 to Nov 2026). All-in rates rebuilt from your Oct 15 to Nov 13 bill ($167.42): supply, delivery with current riders, system benefit charge, taxes. Time-of-use is Con Ed's Rate III: peak weekdays 8 AM to midnight, off-peak midnight to 8 AM and weekends. Solar production is the OpenSolar estimate for your 4 panels, including tree shade, spread by month and hour using typical New York sun. Net metering credits each solar kWh at the price of the hour it's made. The Con Ed solar charge (Customer Benefit Contribution, about $41 a year at the 2025 rate) is already subtracted. The battery refills overnight at off-peak prices at 90% efficiency and covers your weekday peak use. The fixed monthly customer charge stays the same on every plan and isn't counted as savings.</p>
+  <p>These are estimates. Actual savings depend on future Con Ed rates, the weather and how your use changes. The Bring Your Own Battery amount is a potential only, not included in any total above.</p>
+  <p>Prepared by Godfrey English, Rivertown Solar · 32 Main St, Dobbs Ferry, NY 10522</p>
+</div></section>
+
+<script>
+const D={"total": 1108, "today": 2470.0, "after": 1362.0, "sw": 301, "sol": 539, "bat": 268, "rates": {"flat_w": 0.32210397428897264, "pk_s": 0.44530757478844435, "pk_w": 0.3297168342255782, "off": 0.2018680988495336, "flat_s": 0.3358597820937944}, "day": {"winter": {"load": [0.816, 0.797, 0.789, 0.778, 0.749, 0.773, 0.737, 0.722, 0.744, 0.716, 0.758, 0.764, 0.733, 0.698, 0.773, 0.827, 0.779, 0.839, 0.87, 0.878, 0.939, 0.913, 0.838, 0.835], "sol": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.007, 0.069, 0.22, 0.377, 0.509, 0.594, 0.618, 0.58, 0.486, 0.354, 0.214, 0.116, 0.047, 0.007, 0.0, 0.0, 0.0, 0.0]}, "summer": {"load": [0.746, 0.719, 0.732, 0.707, 0.698, 0.699, 0.663, 0.656, 0.701, 0.668, 0.664, 0.743, 0.773, 0.727, 0.668, 0.664, 0.688, 0.694, 0.693, 0.744, 0.852, 0.849, 0.809, 0.818], "sol": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.05, 0.176, 0.33, 0.481, 0.611, 0.705, 0.755, 0.754, 0.704, 0.61, 0.48, 0.33, 0.177, 0.056, 0.0, 0.0, 0.0, 0.0]}}, "monthly": [{"m": "Dec", "use": 696, "sol": 74}, {"m": "Jan", "use": 691, "sol": 83}, {"m": "Feb", "use": 604, "sol": 112}, {"m": "Mar", "use": 572, "sol": 152}, {"m": "Apr", "use": 528, "sol": 175}, {"m": "May", "use": 581, "sol": 199}, {"m": "Jun", "use": 585, "sol": 202}, {"m": "Jul", "use": 538, "sol": 206}, {"m": "Aug", "use": 539, "sol": 190}, {"m": "Sep", "use": 449, "sol": 161}, {"m": "Oct", "use": 414, "sol": 132}, {"m": "Nov", "use": 533, "sol": 97}], "cum": [1108, 2246, 3415, 4617, 5852, 7122, 8427, 9769, 11147, 12565, 14022, 15519, 17059, 18641, 20268, 21940, 23659, 25426, 27243, 29110, 31030, 33004, 35033, 37119, 39263], "net": 19788.1};
+const $=s=>document.querySelector(s), fmt=n=>'$'+Math.round(n).toLocaleString();
+function countUp(el,to,ms){const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(f)})(t0)}
+countUp($('#hero'),D.total,1600);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.25});
+document.querySelectorAll('.reveal,#wf,#mchart,#yr').forEach(x=>io.observe(x));
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;parent.appendChild(e);return e}
+
+/* waterfall */
+(function(){
+  const s=$('#wf'),H=360,top=30,bot=300,max=D.today*1.05,y=v=>bot-(bot-top)*v/max;
+  const steps=[['Today',0,D.today,'#64748B',D.today],['Time-of-use',D.today-D.sw,D.today,'#5B8DEF',-D.sw],['Solar',D.today-D.sw-D.sol,D.today-D.sw,'#F2B705',-D.sol],['Battery',D.after,D.today-D.sw-D.sol,'#16A34A',-D.bat],['After',0,D.after,'#15243D',D.after]];
+  const w=120,gap=(840-5*w)/6;
+  for(let i=0;i<=4;i++){const v=max/4*i;el('line',{x1:30,x2:830,y1:y(v),y2:y(v),stroke:'#EEF0F3'},s)}
+  steps.forEach((st,i)=>{
+    const x=gap+i*(w+gap),y0=y(st[2]),y1=y(st[1]);
+    const r=el('rect',{x,y:y0,width:w,height:Math.max(2,y1-y0),rx:6,fill:st[3],class:'bar'},s);r.style.transitionDelay=(i*.45)+'s';
+    const t=el('text',{x:x+w/2,y:y0-8,'text-anchor':'middle','font-size':17,'font-weight':700,fill:i===4?'#15243D':(st[4]<0?'#15803D':'#1F2937'),class:'val'},s,(st[4]<0?'-':'')+fmt(Math.abs(st[4])));t.style.transitionDelay=(i*.45+.5)+'s';
+    const l=el('text',{x:x+w/2,y:bot+24,'text-anchor':'middle','font-size':14,fill:'#374151',class:'lbl'},s,st[0]);l.style.transitionDelay=(i*.45)+'s';
+    if(i>0&&i<4){el('line',{x1:x-gap,x2:x,y1:y0,y2:y0,stroke:'#9CA3AF','stroke-dasharray':'4 3'},s)}
+  });
+  el('text',{x:830,y:bot+46,'text-anchor':'end','font-size':12,fill:'#6B7280',class:'lbl'},s,'Yearly electric cost, year one');
+})();
+
+/* rate strip */
+let SEA='winter';
+function strip(){
+  const st=$('#strip');st.innerHTML='';for(let h=0;h<24;h++){const d=document.createElement('div');d.style.background=h>=8?'var(--peak)':'var(--off)';d.title=(h%12||12)+(h<12?' AM':' PM');st.appendChild(d)}
+  const tk=$('#ticks');tk.innerHTML='';for(let h=0;h<24;h++){const sp=document.createElement('span');sp.textContent=h%3===0?((h%12||12)+(h<12?'a':'p')):'';tk.appendChild(sp)}
+  $('#rPk').textContent=(D.rates[SEA==='summer'?'pk_s':'pk_w']*100).toFixed(1)+'¢';
+  $('#rOff').textContent=(D.rates.off*100).toFixed(1)+'¢';
+  $('#rFlat').textContent=(D.rates[SEA==='summer'?'flat_s':'flat_w']*100).toFixed(1)+'¢';
+}
+document.querySelectorAll('#seaSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#seaSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');SEA=b.dataset.s;strip();resetDay()});
+strip();
+
+/* day simulation */
+const U=20,RTE=.9;
+function simDay(){
+  const L=D.day[SEA].load,S=D.day[SEA].sol;const rows=[];
+  // overnight: refill battery for the coming peak (need = peak deficit)
+  let need=0;for(let h=8;h<24;h++)need+=Math.max(0,L[h]-S[h]);need=Math.min(U,need);
+  const per=need/8;let soc=U-need;
+  for(let h=0;h<24;h++){
+    const sol=Math.min(L[h],S[h]);let bat=0,gOff=0,gPk=0,chg=0;
+    if(h<8){chg=per;soc+=per;gOff=L[h]-sol}
+    else{const def=L[h]-sol;bat=Math.min(def,soc);soc-=bat;gPk=def-bat}
+    rows.push({h,load:L[h],sol,bat,gOff,gPk,chg,soc});
+  }
+  return rows;
+}
+let ROWS=simDay(),cur=-1,timer=null;
+function drawDay(upTo){
+  const s=$('#daysvg');s.innerHTML='';const bot=190,top=14,mx=1.9,y=v=>(bot-top)*v/mx,bw=840/24;
+  [0.5,1,1.5].forEach(v=>{el('line',{x1:0,x2:840,y1:bot-y(v),y2:bot-y(v),stroke:'#EEF0F3'},s);el('text',{x:4,y:bot-y(v)-3,'font-size':10,fill:'#9CA3AF'},s,v+' kW')});
+  el('rect',{x:bw*8,y:0,width:bw*16,height:bot,fill:'#FDECE7',opacity:.45},s);
+  ROWS.forEach((r,i)=>{
+    const x=i*bw+3,w=bw-6;let yy=bot;
+    const segs=[[r.sol,'#F2B705'],[r.bat,'#16A34A'],[r.gOff,'#3B82F6'],[r.gPk,'#EF6C4A'],[r.chg,'#A7C4F5']];
+    segs.forEach(([v,c])=>{if(v<=0.001)return;const hh=y(v);el('rect',{x,y:yy-hh,width:w,height:hh,fill:c,opacity:i<=upTo?1:.13,rx:2},s);yy-=hh});
+    if(i%3===0)el('text',{x:x+w/2,y:bot+16,'text-anchor':'middle','font-size':11,fill:'#6B7280'},s,(i%12||12)+(i<12?'a':'p'));
+  });
+  if(upTo>=0&&upTo<24)el('rect',{x:upTo*bw+1,y:top-6,width:bw-2,height:bot-top+8,fill:'none',stroke:'#15243D','stroke-width':2,rx:4},s);
+  el('text',{x:bw*8+6,y:12,'font-size':11,fill:'#B45309'},s,'Weekday peak hours');
+}
+function showHour(h){
+  const r=ROWS[h];cur=h;
+  $('#clk').textContent=(h%12||12)+':00 '+(h<12?'AM':'PM');
+  const pk=h>=8;$('#bdg').textContent=pk?'Peak':'Off-peak';$('#bdg').style.background=pk?'var(--peak)':'var(--off)';
+  const pct=Math.round(r.soc/U*100);$('#cellI').style.width=pct+'%';$('#cellT').textContent=pct+'%';
+  let t;
+  if(!pk)t='Power is cheap right now. Your house runs on the grid, and the battery quietly refills at the off-peak price.';else if(h===8)t='8 AM: peak prices start, and the battery is full and ready.';
+  else if(r.sol>0.05&&r.bat>0.01)t='Sun is up. Your panels cover part of the house and the battery covers the rest, so you buy almost nothing at the peak price.';
+  else if(r.sol>0.05)t='Your panels are carrying a big share of the house during the pricey daytime hours.';
+  else if(r.bat>0.01)t='Evening peak. The sun is down, so the battery runs the house instead of buying power at the peak price.'+(h===23?' What is left stays in reserve for an outage.':'');
+  else t='The battery is spent, so the rest comes from the grid.';
+  $('#what').textContent=t;drawDay(h);
+}
+function resetDay(){clearInterval(timer);timer=null;ROWS=simDay();cur=-1;$('#play').textContent='▶ Play the day';$('#clk').textContent='12:00 AM';const r0=ROWS[0].soc-ROWS[0].chg;$('#cellI').style.width=Math.round(r0/U*100)+'%';$('#cellT').textContent=Math.round(r0/U*100)+'%';$('#what').textContent='Press play to watch where your power comes from, hour by hour.';drawDay(23)}
+$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Resume';return}
+  if(cur>=23)cur=-1;$('#play').textContent='❚❚ Pause';timer=setInterval(()=>{if(cur>=23){clearInterval(timer);timer=null;$('#play').textContent='↺ Replay';return}showHour(cur+1)},650)};
+resetDay();
+
+/* monthly */
+(function(){
+  const s=$('#mchart'),bot=255,top=20,mx=750,y=v=>(bot-top)*v/mx,bw=840/12;
+  [250,500,750].forEach(v=>{el('line',{x1:30,x2:840,y1:bot-y(v),y2:bot-y(v),stroke:'#EEF0F3'},s);el('text',{x:0,y:bot-y(v)+4,'font-size':10,fill:'#9CA3AF'},s,v)});
+  D.monthly.forEach((m,i)=>{const x=30+i*(810/12),w=(810/12)/2-6;
+    const a=el('rect',{x:x+4,y:bot-y(m.use),width:w,height:y(m.use),rx:3,fill:'#CBD5E1',class:'b'},s);a.style.transitionDelay=(i*.06)+'s';
+    const b=el('rect',{x:x+4+w+2,y:bot-y(m.sol),width:w,height:y(m.sol),rx:3,fill:'#F2B705',class:'b'},s);b.style.transitionDelay=(i*.06+.3)+'s';
+    el('text',{x:x+4+w,y:bot+18,'text-anchor':'middle','font-size':12,fill:'#6B7280'},s,m.m)});
+})();
+
+/* 25 years */
+(function(){
+  const s=$('#yr'),L=40,R=820,top=20,bot=240,c=D.cum,mx=Math.max(c[24],D.net)*1.08;
+  const x=i=>L+(R-L)*i/24,y=v=>bot-(bot-top)*v/mx;
+  [10000,20000,30000,40000].forEach(v=>{if(v>mx)return;el('line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:'#EEF0F3'},s);el('text',{x:0,y:y(v)+4,'font-size':10,fill:'#9CA3AF'},s,'$'+v/1000+'k')});
+  el('line',{x1:L,x2:R,y1:y(D.net),y2:y(D.net),stroke:'#C9A13B','stroke-dasharray':'6 4','stroke-width':2},s);
+  el('text',{x:L+6,y:y(D.net)-6,'font-size':12,fill:'#8A6A12'},s,'Your net price after incentives');
+  let d='M'+x(0)+' '+y(0);c.forEach((v,i)=>d+=' L'+x(i)+' '+y(v));
+  el('path',{d,fill:'none',stroke:'#15803D','stroke-width':4,class:'l','stroke-linecap':'round'},s);
+  [0,4,9,14,19,24].forEach(i=>el('text',{x:x(i),y:bot+18,'text-anchor':'middle','font-size':11,fill:'#6B7280'},s,'Yr '+(i+1)));
+})();
+</script>
+</body>
+</html>
